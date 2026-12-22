@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="LocalSigningService" default="jar" basedir=".">
+    <property name="src.dir" value="src"/>
+    <property name="build.dir" value="build/classes"/>
+    <property name="dist.dir" value="dist"/>
+    <property name="lib.dir" value="lib"/>
+
+    <path id="compile.classpath">
+        <fileset dir="${lib.dir}" includes="*.jar"/>
+    </path>
+
+    <target name="clean">
+        <delete dir="build"/>
+        <delete dir="${dist.dir}"/>
+    </target>
+
+    <target name="compile">
+        <mkdir dir="${build.dir}"/>
+        <javac srcdir="${src.dir}" destdir="${build.dir}"
+               source="1.8" target="1.8" encoding="UTF-8"
+               includeantruntime="false" debug="true">
+            <classpath refid="compile.classpath"/>
+        </javac>
+        <copy todir="${build.dir}/config">
+            <fileset dir="config"/>
+        </copy>
+    </target>
+
+    <target name="jar" depends="compile">
+        <mkdir dir="${dist.dir}"/>
+        <jar destfile="${dist.dir}/LocalSigningService.jar"
+             basedir="${build.dir}">
+            <manifest>
+                <attribute name="Main-Class" value="com.signing.Main"/>
+                <attribute name="Class-Path"
+                           value="../lib/pdfbox-2.0.30.jar ../lib/fontbox-2.0.30.jar ../lib/commons-logging-1.2.jar ../lib/bcprov-jdk15on-1.70.jar ../lib/bcpkix-jdk15on-1.70.jar ../lib/bcutil-jdk15on-1.70.jar"/>
+            </manifest>
+        </jar>
+    </target>
+</project>

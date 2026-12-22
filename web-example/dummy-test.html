@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Dummy PDF Signing Test</title></head>
+<body>
+<h2>Local Signing Service - Dummy Test</h2>
+<p>This test uses an in-memory self-signed test certificate. No USB token is needed.</p>
+<button id="testButton">Generate and sign test PDF</button>
+<pre id="result"></pre>
+<script>
+document.getElementById("testButton").addEventListener("click", async function () {
+    const result = document.getElementById("result");
+    this.disabled = true;
+    try {
+        const health = await fetch("http://127.0.0.1:8765/health");
+        if (!health.ok) throw new Error("Local service is not reachable.");
+        result.textContent = "Service: " + await health.text() + "\nGenerating test PDF...";
+
+        const original = await fetch("http://127.0.0.1:8765/demo/sample.pdf");
+        if (!original.ok) throw new Error(await original.text());
+
+        const signed = await fetch("http://127.0.0.1:8765/pdf/sign", {
+            method: "POST",
+            headers: { "Content-Type": "application/pdf" },
+            body: await original.arrayBuffer()
+        });
+        if (!signed.ok) throw new Error(await signed.text());
+
+        const blob = await signed.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "dummy-signed.pdf";
+        link.click();
+        URL.revokeObjectURL(url);
+
+        result.textContent += "\nSUCCESS: Signed PDF downloaded. Open it in Adobe Acrobat Reader and inspect the signature panel.";
+    } catch (e) {
+        result.textContent = "ERROR: " + e.message;
+    } finally {
+        this.disabled = false;
+    }
+});
+</script>
+</body>
+</html>
