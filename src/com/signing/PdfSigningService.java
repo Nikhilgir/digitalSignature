@@ -27,6 +27,12 @@ import java.security.Security;
 import java.security.cert.X509Certificate;
 import java.util.Collections;
 
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
+
 /** Creates a detached CMS signature and embeds it in a PDF. */
 public final class PdfSigningService {
     private PdfSigningService() { }
@@ -66,7 +72,7 @@ public final class PdfSigningService {
         }
 
         final X509Certificate certificate = token.getCertificate();
-        PDDocument document = PDDocument.load(new ByteArrayInputStream(pdfBytes));
+        PDDocument document = PDDocument.load(new ByteArrayInputStream(createVisualSignatureTemplate(pdfBytes, certificate)));
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         SignatureOptions options = new SignatureOptions();
         options.setPreferredSignatureSize(32768);
@@ -125,4 +131,60 @@ public final class PdfSigningService {
                 new CMSProcessableByteArray(contentBuffer.toByteArray()), false);
         return signedData.getEncoded();
     }
+
+
+    public static byte[] createVisualSignatureTemplate(byte[] pdfBytes, X509Certificate cert) throws IOException {
+		byte[] stampedPdf;
+
+		try (PDDocument stampDoc = PDDocument.load(pdfBytes)) {
+
+		    for (int i = 0; i < stampDoc.getNumberOfPages(); i++) {
+
+		        PDPage page = stampDoc.getPage(i);
+		        PDRectangle box = page.getMediaBox();
+
+		        float x = box.getWidth() - 200;
+		        float y = 20;
+
+		        try (PDPageContentStream cs = new PDPageContentStream(
+		                stampDoc,
+		                page,
+		                PDPageContentStream.AppendMode.APPEND,
+		                true,
+		                true)) {
+
+		            cs.setStrokingColor(Color.BLUE);
+		            cs.setLineWidth(1f);
+		            cs.addRect(x, y, 180, 45);
+		            cs.stroke();
+
+		            cs.beginText();
+		            cs.setFont(PDType1Font.HELVETICA_BOLD, 8);
+		            cs.newLineAtOffset(x + 6, y + 32);
+		            cs.showText("Digitally Signed");
+		            cs.endText();
+
+		            cs.beginText();
+		            cs.setFont(PDType1Font.HELVETICA, 7);
+		            cs.newLineAtOffset(x + 6, y + 21);
+		            cs.showText("Signer: " +
+		                    cert.getSubjectX500Principal().getName()
+		                    .replaceAll("[^\\x20-\\x7E]", ""));
+		            cs.newLineAtOffset(0, -10);
+		            cs.showText("Date: " +
+		                    new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
+		                    .format(new Date()));
+		            cs.endText();
+		        }
+
+		        System.out.println("Stamp added to page " + (i + 1));
+		    }
+
+		    ByteArrayOutputStream stampOutput = new ByteArrayOutputStream();
+		    stampDoc.save(stampOutput);
+
+		    stampedPdf = stampOutput.toByteArray();
+		    return stampedPdf;
+		}
+	}
 }

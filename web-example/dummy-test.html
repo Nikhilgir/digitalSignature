@@ -1,45 +1,225 @@
 <!doctype html>
 <html>
-<head><meta charset="utf-8"><title>Dummy PDF Signing Test</title></head>
-<body>
-<h2>Local Signing Service - Dummy Test</h2>
-<p>This test uses an in-memory self-signed test certificate. No USB token is needed.</p>
-<button id="testButton">Generate and sign test PDF</button>
-<pre id="result"></pre>
-<script>
-document.getElementById("testButton").addEventListener("click", async function () {
-    const result = document.getElementById("result");
-    this.disabled = true;
-    try {
-        const health = await fetch("http://127.0.0.1:8765/health");
-        if (!health.ok) throw new Error("Local service is not reachable.");
-        result.textContent = "Service: " + await health.text() + "\nGenerating test PDF...";
+  <head>
+    <meta charset="UTF-8" />
+    <title>PDF Digital Signing</title>
 
-        const original = await fetch("http://127.0.0.1:8765/demo/sample.pdf");
-        if (!original.ok) throw new Error(await original.text());
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 40px;
+        background: #f5f5f5;
+      }
 
-        const signed = await fetch("http://127.0.0.1:8765/pdf/sign", {
-            method: "POST",
-            headers: { "Content-Type": "application/pdf" },
-            body: await original.arrayBuffer()
-        });
-        if (!signed.ok) throw new Error(await signed.text());
+      .container {
+        max-width: 600px;
+        margin: auto;
+        background: white;
+        padding: 25px;
+        border-radius: 8px;
+      }
 
-        const blob = await signed.blob();
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "dummy-signed.pdf";
-        link.click();
-        URL.revokeObjectURL(url);
+      .section {
+        border: 1px solid #ddd;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-radius: 6px;
+      }
 
-        result.textContent += "\nSUCCESS: Signed PDF downloaded. Open it in Adobe Acrobat Reader and inspect the signature panel.";
-    } catch (e) {
-        result.textContent = "ERROR: " + e.message;
-    } finally {
-        this.disabled = false;
+      h2 {
+        margin-top: 0;
+      }
+
+      input {
+        display: block;
+        margin: 15px 0;
+        width: 100%;
+      }
+
+      button {
+        background: #1565c0;
+        color: white;
+        border: none;
+        padding: 11px 22px;
+        cursor: pointer;
+        border-radius: 4px;
+      }
+
+      button:disabled {
+        background: #999;
+        cursor: not-allowed;
+      }
+
+      #status {
+        margin-top: 20px;
+        padding: 12px;
+        background: #eee;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h2>Digital PDF Signing</h2>
+
+      <!-- SINGLE PDF SIGNING -->
+      <div class="section">
+        <h3>1. Sign Single PDF</h3>
+
+        <input type="file" id="pdfFile" accept=".pdf,application/pdf" />
+
+        <button id="pdfBtn" onclick="signSinglePdf()">Sign PDF</button>
+      </div>
+
+      <!-- ZIP PDF SIGNING -->
+      <div class="section">
+        <h3>2. Sign Multiple PDFs (ZIP)</h3>
+
+        <input type="file" id="zipFile" accept=".zip,application/zip" />
+
+        <button id="zipBtn" onclick="signZip()">Sign ZIP</button>
+      </div>
+
+      <!-- STATUS -->
+      <div id="status">Ready to sign.</div>
+    </div>
+
+    <script>
+      const LOCAL_SERVICE = "http://127.0.0.1:8765";
+
+      // ======================================
+      // 1. SIGN SINGLE PDF
+      // ======================================
+
+      async function signSinglePdf() {
+
+        const file = document.getElementById("pdfFile").files[0];
+
+        if (!file) {
+            alert("Select PDF");
+            return;
+        }
+
+        const width = 200;
+        const height = 80;
+        const xAxis = 350;
+        const yAxis = 100;
+
+        try {
+
+            const response = await fetch(
+                "http://127.0.0.1:8765/pdf/sign",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/pdf",
+
+                        "X-PDF-Width": String(width),
+                        "X-PDF-Height": String(height),
+                        "X-PDF-XAxis": String(xAxis),
+                        "X-PDF-YAxis": String(yAxis)
+                    },
+
+                    body: file
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(await response.text());
+            }
+
+            const blob = await response.blob();
+
+            downloadFile(blob, "signed.pdf");
+
+        } catch (error) {
+
+            console.error("Signing error:", error);
+            alert(error.message);
+        }
     }
-});
-</script>
-</body>
+
+      // ======================================
+      // 2. SIGN MULTIPLE PDFs FROM ZIP
+      // ======================================
+
+      async function signZip() {
+        const file = document.getElementById("zipFile").files[0];
+
+        if (!file) {
+          alert("Please select a ZIP file.");
+          return;
+        }
+
+        const button = document.getElementById("zipBtn");
+
+        try {
+          button.disabled = true;
+
+          setStatus("Uploading ZIP and signing PDFs...");
+
+          const response = await fetch(LOCAL_SERVICE + "/pdf/sign-zip", {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/zip",
+            },
+
+            body: file,
+          });
+
+          if (!response.ok) {
+            const error = await response.text();
+
+            throw new Error(error);
+          }
+
+          const blob = await response.blob();
+
+          downloadFile(blob, "signed_pdfs.zip");
+
+          setStatus("All PDFs signed successfully!");
+        } catch (error) {
+          console.error(error);
+
+          setStatus("ZIP signing failed: " + error.message);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      // ======================================
+      // 3. DOWNLOAD FILE
+      // ======================================
+
+      function downloadFile(blob, fileName) {
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+
+        a.href = url;
+        a.download = fileName;
+
+        document.body.appendChild(a);
+
+        a.click();
+
+        a.remove();
+
+        setTimeout(function () {
+          window.URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      // ======================================
+      // 4. UPDATE STATUS
+      // ======================================
+
+      function setStatus(message) {
+        document.getElementById("status").innerText = message;
+      }
+    </script>
+  </body>
 </html>
