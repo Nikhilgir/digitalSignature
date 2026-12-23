@@ -79,7 +79,6 @@ public final class Main {
 
             if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
                 exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "POST, OPTIONS");
-                exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, X-Request-Id");
                 exchange.sendResponseHeaders(204, -1);
                 exchange.close();
                 return;
@@ -90,11 +89,11 @@ public final class Main {
                 return;
             }
 
-            String origin = exchange.getRequestHeaders().getFirst("Origin");
+            /* String origin = exchange.getRequestHeaders().getFirst("Origin");
             if (origin == null || !allowedOrigin.equals(origin)) {
                 sendText(exchange, 403, "Origin not allowed");
                 return;
-            }
+            } */
 
             boolean acquired = false;
             try {
@@ -164,14 +163,19 @@ public final class Main {
     }
 
     private static void addCors(HttpExchange exchange, String allowedOrigin) {
-        String origin = exchange.getRequestHeaders().getFirst("Origin");
-        if (allowedOrigin.equals(origin)) {
-            Headers h = exchange.getResponseHeaders();
-            h.set("Access-Control-Allow-Origin", allowedOrigin);
-            h.set("Vary", "Origin");
-            h.set("Access-Control-Allow-Private-Network", "true");
-        }
-        exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        Headers h = exchange.getResponseHeaders();
+        // Allow all origins
+        h.set("Access-Control-Allow-Origin", "*");
+        // Allow HTTP methods
+        //h.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        // Allow request headers
+        h.set("Access-Control-Allow-Headers", "*");
+        // Allow Private Network Access preflight
+        h.set("Access-Control-Allow-Private-Network", "true");
+        // Cache preflight response
+        h.set("Access-Control-Max-Age", "86400");
+        // Security header
+        h.set("X-Content-Type-Options", "nosniff");
     }
 
     private static byte[] readLimited(InputStream in, int max) throws IOException {

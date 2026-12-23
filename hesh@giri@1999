@@ -1,0 +1,564 @@
+[33mcommit 73d52b07e435c2ad3d3ae04e528cb17732fa090f[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: vikashgiri <vgiri8308@gmail.com>
+Date:   Tue Dec 22 23:18:02 2026 +0530
+
+    first
+
+[1mdiff --git a/.gitignore b/.gitignore[m
+[1mnew file mode 100644[m
+[1mindex 0000000..86da7fd[m
+[1m--- /dev/null[m
+[1m+++ b/.gitignore[m
+[36m@@ -0,0 +1,4 @@[m
+[32m+[m[32mbuild/[m
+[32m+[m[32mdist/[m
+[32m+[m[32m*.class[m
+[32m+[m[32m*.log[m
+[1mdiff --git a/README.md b/README.md[m
+[1mnew file mode 100644[m
+[1mindex 0000000..14214c8[m
+[1m--- /dev/null[m
+[1m+++ b/README.md[m
+[36m@@ -0,0 +1,122 @@[m
+[32m+[m[32m# Local Signing Service — Java 8 / ePass2003 / Dummy Test Mode[m
+[32m+[m
+[32m+[m[32mThis standalone Java HTTP service does not require Tomcat.[m
+[32m+[m
+[32m+[m[32m## Dummy mode: test without USB token[m
+[32m+[m
+[32m+[m[32mDummy mode generates a temporary 2048-bit RSA key pair and a self-signed test certificate in memory. It signs PDFs through the same PDFBox + CMS flow, but does not access the PKCS#11 DLL or ePass2003.[m
+[32m+[m
+[32m+[m[32m**The dummy certificate is not a trusted identity and must never be used for real documents.** Adobe may report the signer as unknown/untrusted. The important test is whether the signature integrity validates and the document has not been modified.[m
+[32m+[m
+[32m+[m[32m### Requirements[m
+[32m+[m
+[32m+[m[32m- Full JDK 8 (64-bit recommended)[m
+[32m+[m[32m- Apache Ant[m
+[32m+[m[32m- JAR dependencies listed below in `lib/`[m
+[32m+[m
+[32m+[m[32m### Libraries[m
+[32m+[m
+[32m+[m[32mPlace these JARs in `lib/`:[m
+[32m+[m
+[32m+[m[32m- `pdfbox-2.0.30.jar`[m
+[32m+[m[32m- `fontbox-2.0.30.jar`[m
+[32m+[m[32m- `commons-logging-1.2.jar`[m
+[32m+[m[32m- `bcprov-jdk15on-1.70.jar`[m
+[32m+[m[32m- `bcpkix-jdk15on-1.70.jar`[m
+[32m+[m[32m- `bcutil-jdk15on-1.70.jar`[m
+[32m+[m
+[32m+[m[32m### Build[m
+[32m+[m
+[32m+[m[32m```bat[m
+[32m+[m[32mant clean jar[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m### Run without token[m
+[32m+[m
+[32m+[m[32m```bat[m
+[32m+[m[32mjava -Dsigning.mode=dummy -Dsigning.allowedOrigin=http://localhost:8080 -cp "dist\LocalSigningService.jar;lib\*" com.signing.Main[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32m```cmd[m
+[32m+[m[32mpy -m http.server 8080[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mOr run `test-dummy-mode.bat` after building.[m
+[32m+[m
+[32m+[m[32m### Test endpoints[m
+[32m+[m
+[32m+[m[32mHealth check:[m
+[32m+[m
+[32m+[m[32m```text[m
+[32m+[m[32mhttp://127.0.0.1:8765/health[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mDummy sample PDF:[m
+[32m+[m
+[32m+[m[32m```text[m
+[32m+[m[32mhttp://127.0.0.1:8765/demo/sample.pdf[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mSign a PDF with curl (Windows CMD):[m
+[32m+[m
+[32m+[m[32m```bat[m
+[32m+[m[32mcurl -X POST -H "Origin: http://localhost:8080" -H "Content-Type: application/pdf" --data-binary "@dummy-test.pdf" http://127.0.0.1:8765/pdf/sign --output signed-test.pdf[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mFirst download the sample PDF from `/demo/sample.pdf` and save it as `dummy-test.pdf`.[m
+[32m+[m
+[32m+[m[32m### Browser test[m
+[32m+[m
+[32m+[m[32m```javascript[m
+[32m+[m[32masync function testDummySigning() {[m
+[32m+[m[32m    const pdfResponse = await fetch([m
+[32m+[m[32m        "http://127.0.0.1:8765/demo/sample.pdf"[m
+[32m+[m[32m    );[m
+[32m+[m[32m    if (!pdfResponse.ok) throw new Error("Cannot get demo PDF");[m
+[32m+[m
+[32m+[m[32m    const pdfBytes = await pdfResponse.arrayBuffer();[m
+[32m+[m
+[32m+[m[32m    const signResponse = await fetch([m
+[32m+[m[32m        "http://127.0.0.1:8765/pdf/sign",[m
+[32m+[m[32m        {[m
+[32m+[m[32m            method: "POST",[m
+[32m+[m[32m            headers: { "Content-Type": "application/pdf" },[m
+[32m+[m[32m            body: pdfBytes[m
+[32m+[m[32m        }[m
+[32m+[m[32m    );[m
+[32m+[m
+[32m+[m[32m    if (!signResponse.ok) {[m
+[32m+[m[32m        throw new Error(await signResponse.text());[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    const signedBytes = await signResponse.blob();[m
+[32m+[m[32m    const url = URL.createObjectURL(signedBytes);[m
+[32m+[m[32m    const a = document.createElement("a");[m
+[32m+[m[32m    a.href = url;[m
+[32m+[m[32m    a.download = "dummy-signed.pdf";[m
+[32m+[m[32m    a.click();[m
+[32m+[m[32m    URL.revokeObjectURL(url);[m
+[32m+[m[32m}[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mRun the page from the exact origin configured in `signing.allowedOrigin`. Browsers may apply local-network permission restrictions to website-to-localhost requests.[m
+[32m+[m
+[32m+[m[32m## Real token mode[m
+[32m+[m
+[32m+[m[32mDefault mode is real ePass2003 mode. Configure `config/pkcs11.cfg` with the correct installed PKCS#11 DLL and run:[m
+[32m+[m
+[32m+[m[32m```bat[m
+[32m+[m[32mjava -Dsigning.allowedOrigin=https://your-real-site.example -cp "dist\LocalSigningService.jar;lib\*" com.signing.Main[m
+[32m+[m[32m```[m
+[32m+[m
+[32m+[m[32mThe service asks for the PIN in a local desktop dialog.[m
+[32m+[m
+[32m+[m[32m## Security and limitations[m
+[32m+[m
+[32m+[m[32m- Binds only to `127.0.0.1`.[m
+[32m+[m[32m- Allows only one exact configured Origin. Origin checking is not authentication; production needs a per-install authentication/challenge mechanism, replay protection, request validation and secure local transport design.[m
+[32m+[m[32m- Dummy mode is for development only. Never enable it for production or real signing.[m
+[32m+[m[32m- The sample signature is invisible; visible signature appearance is not implemented.[m
+[32m+[m[32m- The sample supports RSA (`SHA256withRSA`), not EC-only certificates.[m
+[32m+[m[32m- Server must independently verify every returned PDF, certificate chain, revocation and authorization before accepting it.[m
+[32m+[m[32m- Confirm the actual ePass2003 PKCS#11 DLL, bitness, slot and token behavior on the target computer.[m
+[1mdiff --git a/build.bat b/build.bat[m
+[1mnew file mode 100644[m
+[1mindex 0000000..e0aa4f8[m
+[1m--- /dev/null[m
+[1m+++ b/build.bat[m
+[36m@@ -0,0 +1,29 @@[m
+[32m+[m
+[32m+[m[32m@echo off[m
+[32m+[m[32mecho =================================[m
+[32m+[m[32mecho Building Local Signing Service[m
+[32m+[m[32mecho =================================[m
+[32m+[m
+[32m+[m[32mif not exist build mkdir build[m
+[32m+[m[32mif not exist dist mkdir dist[m
+[32m+[m
+[32m+[m[32mjavac -encoding UTF-8 -source 1.8 -target 1.8 -cp "lib/*" -d build src\com\signing\*.java[m
+[32m+[m
+[32m+[m[32mif errorlevel 1 ([m
+[32m+[m[32m    echo Compilation FAILED[m
+[32m+[m[32m    pause[m
+[32m+[m[32m    exit /b 1[m
+[32m+[m[32m)[m
+[32m+[m
+[32m+[m[32mjar cfe dist\LocalSigningService.jar com.signing.Main -C build .[m
+[32m+[m
+[32m+[m[32mif errorlevel 1 ([m
+[32m+[m[32m    echo JAR creation FAILED[m
+[32m+[m[32m    pause[m
+[32m+[m[32m    exit /b 1[m
+[32m+[m[32m)[m
+[32m+[m
+[32m+[m[32mecho.[m
+[32m+[m[32mecho BUILD SUCCESSFUL[m
+[32m+[m[32mecho JAR: dist\LocalSigningService.jar[m
+[32m+[m[32mpause[m
+[1mdiff --git a/build.xml b/build.xml[m
+[1mnew file mode 100644[m
+[1mindex 0000000..060ceae[m
+[1m--- /dev/null[m
+[1m+++ b/build.xml[m
+[36m@@ -0,0 +1,40 @@[m
+[32m+[m[32m<?xml version="1.0" encoding="UTF-8"?>[m
+[32m+[m[32m<project name="LocalSigningService" default="jar" basedir=".">[m
+[32m+[m[32m    <property name="src.dir" value="src"/>[m
+[32m+[m[32m    <property name="build.dir" value="build/classes"/>[m
+[32m+[m[32m    <property name="dist.dir" value="dist"/>[m
+[32m+[m[32m    <property name="lib.dir" value="lib"/>[m
+[32m+[m
+[32m+[m[32m    <path id="compile.classpath">[m
+[32m+[m[32m        <fileset dir="${lib.dir}" includes="*.jar"/>[m
+[32m+[m[32m    </path>[m
+[32m+[m
+[32m+[m[32m    <target name="clean">[m
+[32m+[m[32m        <delete dir="build"/>[m
+[32m+[m[32m        <delete dir="${dist.dir}"/>[m
+[32m+[m[32m    </target>[m
+[32m+[m
+[32m+[m[32m    <target name="compile">[m
+[32m+[m[32m        <mkdir dir="${build.dir}"/>[m
+[32m+[m[32m        <javac srcdir="${src.dir}" destdir="${build.dir}"[m
+[32m+[m[32m               source="1.8" target="1.8" encoding="UTF-8"[m
+[32m+[m[32m               includeantruntime="false" debug="true">[m
+[32m+[m[32m            <classpath refid="compile.classpath"/>[m
+[32m+[m[32m        </javac>[m
+[32m+[m[32m        <copy todir="${build.dir}/config">[m
+[32m+[m[32m            <fileset dir="config"/>[m
+[32m+[m[32m        </copy>[m
+[32m+[m[32m    </target>[m
+[32m+[m
+[32m+[m[32m    <target name="jar" depends="compile">[m
+[32m+[m[32m        <mkdir dir="${dist.dir}"/>[m
+[32m+[m[32m        <jar destfile="${dist.dir}/LocalSigningService.jar"[m
+[32m+[m[32m             basedir="${build.dir}">[m
+[32m+[m[32m            <manifest>[m
+[32m+[m[32m                <attribute name="Main-Class" value="com.signing.Main"/>[m
+[32m+[m[32m                <attribute name="Class-Path"[m
+[32m+[m[32m                           value="../lib/pdfbox-2.0.30.jar ../lib/fontbox-2.0.30.jar ../lib/commons-logging-1.2.jar ../lib/bcprov-jdk15on-1.70.jar ../lib/bcpkix-jdk15on-1.70.jar ../lib/bcutil-jdk15on-1.70.jar"/>[m
+[32m+[m[32m            </manifest>[m
+[32m+[m[32m        </jar>[m
+[32m+[m[32m    </target>[m
+[32m+[m[32m</project>[m
+[1mdiff --git a/config/pkcs11-32bit-example.cfg b/config/pkcs11-32bit-example.cfg[m
+[1mnew file mode 100644[m
+[1mindex 0000000..bf9493e[m
+[1m--- /dev/null[m
+[1m+++ b/config/pkcs11-32bit-example.cfg[m
+[36m@@ -0,0 +1,3 @@[m
+[32m+[m[32m# Example only for 32-bit Java and 32-bit PKCS#11 middleware.[m
+[32m+[m[32mname = ePass2003[m
+[32m+[m[32mlibrary = C:/Windows/SysWOW64/eps2003csp11v2.dll[m
+[1mdiff --git a/config/pkcs11.cfg b/config/pkcs11.cfg[m
+[1mnew file mode 100644[m
+[1mindex 0000000..43c57ca[m
+[1m--- /dev/null[m
+[1m+++ b/config/pkcs11.cfg[m
+[36m@@ -0,0 +1,7 @@[m
+[32m+[m[32m# Change this to the actual 64-bit PKCS#11 DLL installed by ePass2003.[m
+[32m+[m[32m# Confirm the correct DLL with the token vendor. Do not assume this example path.[m
+[32m+[m[32mname = ePass2003[m
+[32m+[m[32mlibrary = C:/Windows/System32/eps2003csp11v2.dll[m
+[32m+[m
+[32m+[m[32m# If your middleware requires a slot, uncomment and configure:[m
+[32m+[m[32m# slot = 0[m
+[1mdiff --git a/lib/bcpkix-jdk15on-1.70.jar b/lib/bcpkix-jdk15on-1.70.jar[m
+[1mnew file mode 100644[m
+[1mindex 0000000..07223f6[m
+Binary files /dev/null and b/lib/bcpkix-jdk15on-1.70.jar differ
+[1mdiff --git a/lib/bcprov-jdk15on-1.70.jar b/lib/bcprov-jdk15on-1.70.jar[m
+[1mnew file mode 100644[m
+[1mindex 0000000..0e4198e[m
+Binary files /dev/null and b/lib/bcprov-jdk15on-1.70.jar differ
+[1mdiff --git a/lib/bcutil-jdk15on-1.70.jar b/lib/bcutil-jdk15on-1.70.jar[m
+[1mnew file mode 100644[m
+[1mindex 0000000..c363f0c[m
+Binary files /dev/null and b/lib/bcutil-jdk15on-1.70.jar differ
+[1mdiff --git a/lib/commons-logging-1.2.jar b/lib/commons-logging-1.2.jar[m
+[1mnew file mode 100644[m
+[1mindex 0000000..93a3b9f[m
+Binary files /dev/null and b/lib/commons-logging-1.2.jar differ
+[1mdiff --git a/lib/fontbox-2.0.30.jar b/lib/fontbox-2.0.30.jar[m
+[1mnew file mode 100644[m
+[1mindex 0000000..b49c911[m
+Binary files /dev/null and b/lib/fontbox-2.0.30.jar differ
+[1mdiff --git a/lib/pdfbox-2.0.30.jar b/lib/pdfbox-2.0.30.jar[m
+[1mnew file mode 100644[m
+[1mindex 0000000..9329942[m
+Binary files /dev/null and b/lib/pdfbox-2.0.30.jar differ
+[1mdiff --git a/src/com/signing/Main.java b/src/com/signing/Main.java[m
+[1mnew file mode 100644[m
+[1mindex 0000000..2046bd2[m
+[1m--- /dev/null[m
+[1m+++ b/src/com/signing/Main.java[m
+[36m@@ -0,0 +1,203 @@[m
+[32m+[m[32mpackage com.signing;[m
+[32m+[m
+[32m+[m[32mimport com.sun.net.httpserver.Headers;[m
+[32m+[m[32mimport com.sun.net.httpserver.HttpExchange;[m
+[32m+[m[32mimport com.sun.net.httpserver.HttpServer;[m
+[32m+[m
+[32m+[m[32mimport java.io.ByteArrayOutputStream;[m
+[32m+[m[32mimport java.io.IOException;[m
+[32m+[m[32mimport java.io.InputStream;[m
+[32m+[m[32mimport java.io.OutputStream;[m
+[32m+[m[32mimport java.net.InetSocketAddress;[m
+[32m+[m[32mimport java.nio.charset.StandardCharsets;[m
+[32m+[m[32mimport java.util.Arrays;[m
+[32m+[m[32mimport java.util.concurrent.Executors;[m
+[32m+[m[32mimport java.util.concurrent.Semaphore;[m
+[32m+[m
+[32m+[m[32m/**[m
+[32m+[m[32m * Standalone Java 8 local signing service.[m
+[32m+[m[32m * Run with -Dsigning.mode=dummy to test without a USB token.[m
+[32m+[m[32m */[m
+[32m+[m[32mpublic final class Main {[m
+[32m+[m[32m    private static final String HOST = "127.0.0.1";[m
+[32m+[m[32m    private static final int PORT = 8765;[m
+[32m+[m[32m    private static final int MAX_PDF_BYTES = 50 * 1024 * 1024;[m
+[32m+[m[32m    private static final Semaphore SIGN_LOCK = new Semaphore(1);[m
+[32m+[m
+[32m+[m[32m    private Main() { }[m
+[32m+[m
+[32m+[m[32m    public static void main(String[] args) throws Exception {[m
+[32m+[m[32m        final String config = args.length > 0 ? args[0] : "config/pkcs11.cfg";[m
+[32m+[m[32m        final String mode = System.getProperty("signing.mode", "real");[m
+[32m+[m[32m        final boolean dummyMode = "dummy".equalsIgnoreCase(mode);[m
+[32m+[m[32m        final String allowedOrigin = System.getProperty([m
+[32m+[m[32m                "signing.allowedOrigin", "https://yourdomain.com");[m
+[32m+[m
+[32m+[m[32m        final HttpServer server = HttpServer.create([m
+[32m+[m[32m                new InetSocketAddress(HOST, PORT), 0);[m
+[32m+[m
+[32m+[m[32m        server.createContext("/health", exchange -> {[m
+[32m+[m[32m            addCors(exchange, allowedOrigin);[m
+[32m+[m[32m            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {[m
+[32m+[m[32m                sendText(exchange, 405, "GET required");[m
+[32m+[m[32m                return;[m
+[32m+[m[32m            }[m
+[32m+[m[32m            sendText(exchange, 200,[m
+[32m+[m[32m                    "{\"status\":\"running\",\"mode\":\"" + mode + "\"}");[m
+[32m+[m[32m        });[m
+[32m+[m
+[32m+[m[32m        // Available only in dummy mode. Generates a PDF to test the whole flow.[m
+[32m+[m[32m        server.createContext("/demo/sample.pdf", exchange -> {[m
+[32m+[m[32m            addCors(exchange, allowedOrigin);[m
+[32m+[m[32m            if (!dummyMode) {[m
+[32m+[m[32m                sendText(exchange, 404, "Demo endpoint is available only in dummy mode.");[m
+[32m+[m[32m                return;[m
+[32m+[m[32m            }[m
+[32m+[m[32m            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {[m
+[32m+[m[32m                sendText(exchange, 405, "GET required");[m
+[32m+[m[32m                return;[m
+[32m+[m[32m            }[m
+[32m+[m[32m            try {[m
+[32m+[m[32m                byte[] sample = PdfSigningService.createSamplePdf();[m
+[32m+[m[32m                exchange.getResponseHeaders().set("Content-Type", "application/pdf");[m
+[32m+[m[32m                exchange.getResponseHeaders().set("Content-Disposition",[m
+[32m+[m[32m                        "attachment; filename=\"dummy-test.pdf\"");[m
+[32m+[m[32m                exchange.sendResponseHeaders(200, sample.length);[m
+[32m+[m[32m                OutputStream out = exchange.getResponseBody();[m
+[32m+[m[32m                out.write(sample);[m
+[32m+[m[32m                out.close();[m
+[32m+[m[32m            } catch (Exception e) {[m
+[32m+[m[32m                e.printStackTrace();[m
+[32m+[m[32m                sendText(exchange, 500, "Could not create sample PDF.");[m
+[32m+[m[32m            } finally {[m
+[32m+[m[32m                exchange.close();[m
+[32m+[m[32m            }[m
+[32m+[m[32m        });[m
+[32m+[m
+[32m+[m[32m        server.createContext("/pdf/sign", exchange -> {[m
+[32m+[m[32m            addCors(exchange, allowedOrigin);[m
+[32m+[m
+[32m+[m[32m            if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {[m
+[32m+[m[32m                exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "POST, OPTIONS");[m
+[32m+[m[32m                exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, X-Request-Id");[m
+[32m+[m[32m                exchange.sendResponseHeaders(204, -1);[m
+[32m+[m[32m                exchange.close();[m
+[32m+[m[32m                return;[m
+[32m+[m[32m            }[m
+[32m+[m
+[32m+[m[32m            if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {[m
+[32m+[m[32m                sendText(exchange, 405, "POST required");[m
+[32m+[m[32m                return;[m
+[32m+[m[32m            }[m
+[32m+[m
+[32m+[m[32m            String origin = exchange.getRequestHeaders().getFirst("Origin");[m
+[32m+[m[32m            if (origin == null || !allowedOrigin.equals(origin)) {[m
+[32m+[m[32m                sendText(exchange, 403, "Origin not allowed");[m
+[32m+[m[32m                return;[m
+[32m+[m[32m            }[m
+[32m+[m
+[32m+[m[32m            boolean acquired = false;[m
+[32m+[m[32m            try {[m
+[32m+[m[32m                acquired = SIGN_LOCK.tryAcquire();[m
+[32m+[m[32m                if (!acquired) {[m
+[32m+[m[32m                    sendText(exchange, 409, "A signing operation is already running");[m
+[32m+[m[32m                    return;[m
+[32m+[m[32m                }[m
+[32m+[m
+[32m+[m[32m                byte[] pdf = readLimited(exchange.getRequestBody(), MAX_PDF_BYTES);[m
+[32m+[m[32m                if (pdf.length == 0) {[m
+[32m+[m[32m                    sendText(exchange, 400, "Empty PDF request");[m
+[32m+[m[32m                    return;[m
+[32m+[m[32m                }[m
+[32m+[m
+[32m+[m[32m                TokenManager token = new TokenManager(config);[m
+[32m+[m[32m                try {[m
+[32m+[m[32m                    if (dummyMode) {[m
+[32m+[m[32m                        token.connectDummy();[m
+[32m+[m[32m                    } else {[m
+[32m+[m[32m                        char[] pin = PinPrompt.askForPin();[m
+[32m+[m[32m                        if (pin == null) {[m
+[32m+[m[32m                            sendText(exchange, 400, "Signing cancelled");[m
+[32m+[m[32m                            return;[m
+[32m+[m[32m                        }[m
+[32m+[m[32m                        try {[m
+[32m+[m[32m                            token.connect(pin);[m
+[32m+[m[32m                        } finally {[m
+[32m+[m[32m                            Arrays.fill(pin, '\0');[m
+[32m+[m[32m                        }[m
+[32m+[m[32m                    }[m
+[32m+[m
+[32m+[m[32m                    byte[] signed = PdfSigningService.signPdf(pdf, token);[m
+[32m+[m[32m                    exchange.getResponseHeaders().set("Content-Type", "application/pdf");[m
+[32m+[m[32m                    exchange.getResponseHeaders().set([m
+[32m+[m[32m                            "Content-Disposition", "attachment; filename=\"signed.pdf\"");[m
+[32m+[m[32m                    exchange.getResponseHeaders().set("Cache-Control", "no-store");[m
+[32m+[m[32m                    exchange.sendResponseHeaders(200, signed.length);[m
+[32m+[m[32m                    OutputStream out = exchange.getResponseBody();[m
+[32m+[m[32m                    out.write(signed);[m
+[32m+[m[32m                    out.close();[m
+[32m+[m[32m                } finally {[m
+[32m+[m[32m                    token.close();[m
+[32m+[m[32m                }[m
+[32m+[m[32m            } catch (IllegalArgumentException e) {[m
+[32m+[m[32m                sendText(exchange, 400, e.getMessage());[m
+[32m+[m[32m            } catch (Exception e) {[m
+[32m+[m[32m                e.printStackTrace();[m
+[32m+[m[32m                sendText(exchange, 500, "Signing failed. Check local service log.");[m
+[32m+[m[32m            } finally {[m
+[32m+[m[32m                if (acquired) {[m
+[32m+[m[32m                    SIGN_LOCK.release();[m
+[32m+[m[32m                }[m
+[32m+[m[32m                exchange.close();[m
+[32m+[m[32m            }[m
+[32m+[m[32m        });[m
+[32m+[m
+[32m+[m[32m        server.setExecutor(Executors.newFixedThreadPool(2));[m
+[32m+[m[32m        server.start();[m
+[32m+[m[32m        System.out.println("Local Signing Service: http://" + HOST + ":" + PORT);[m
+[32m+[m[32m        System.out.println("Mode: " + (dummyMode ? "DUMMY (NO USB TOKEN)" : "REAL ePass2003"));[m
+[32m+[m[32m        System.out.println("Allowed website Origin: " + allowedOrigin);[m
+[32m+[m[32m        if (dummyMode) {[m
+[32m+[m[32m            System.out.println("Demo PDF: http://" + HOST + ":" + PORT + "/demo/sample.pdf");[m
+[32m+[m[32m            System.out.println("WARNING: Dummy certificates are self-signed and NOT trusted identities.");[m
+[32m+[m[32m        }[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private static void addCors(HttpExchange exchange, String allowedOrigin) {[m
+[32m+[m[32m        String origin = exchange.getRequestHeaders().getFirst("Origin");[m
+[32m+[m[32m        if (allowedOrigin.equals(origin)) {[m
+[32m+[m[32m            Headers h = exchange.getResponseHeaders();[m
+[32m+[m[32m            h.set("Access-Control-Allow-Origin", allowedOrigin);[m
+[32m+[m[32m            h.set("Vary", "Origin");[m
+[32m+[m[32m            h.set("Access-Control-Allow-Private-Network", "true");[m
+[32m+[m[32m        }[m
+[32m+[m[32m        exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private static byte[] readLimited(InputStream in, int max) throws IOException {[m
+[32m+[m[32m        ByteArrayOutputStream out = new ByteArrayOutputStream();[m
+[32m+[m[32m        byte[] buffer = new byte[8192];[m
+[32m+[m[32m        int total = 0;[m
+[32m+[m[32m        int n;[m
+[32m+[m[32m        while ((n = in.read(buffer)) != -1) {[m
+[32m+[m[32m            total += n;[m
+[32m+[m[32m            if (total > max) {[m
+[32m+[m[32m                throw new IllegalArgumentException("PDF exceeds maximum size of 50 MB");[m
+[32m+[m[32m            }[m
+[32m+[m[32m            out.write(buffer, 0, n);[m
+[32m+[m[32m        }[m
+[32m+[m[32m        return out.toByteArray();[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private static void sendText(HttpExchange exchange, int status, String message)[m
+[32m+[m[32m            throws IOException {[m
+[32m+[m[32m        byte[] bytes = message.getBytes(StandardCharsets.UTF_8);[m
+[32m+[m[32m        exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=UTF-8");[m
+[32m+[m[32m        exchange.getResponseHeaders().set("Cache-Control", "no-store");[m
+[32m+[m[32m        exchange.sendResponseHeaders(status, bytes.length);[m
+[32m+[m[32m        OutputStream out = exchange.getResponseBody();[m
+[32m+[m[32m        out.write(bytes);[m
+[32m+[m[32m        out.close();[m
+[32m+[m[32m        exchange.close();[m
+[32m+[m[32m    }[m
+[32m+[m[32m}[m
+[1mdiff --git a/src/com/signing/PdfSigningService.java b/src/com/signing/PdfSigningService.java[m
+[1mnew file mode 100644[m
+[1mindex 0000000..212c12b[m
+[1m--- /dev/null[m
+[1m+++ b/src/com/signing/PdfSigningService.java[m
+[36m@@ -0,0 +1,128 @@[m
+[32m+[m[32mpackage com.signing;[m
+[32m+[m
+[32m+[m[32mimport org.apache.pdfbox.pdmodel.PDDocument;[m
+[32m+[m[32mimport org.apache.pdfbox.pdmodel.PDPage;[m
+[32m+[m[32mimport org.apache.pdfbox.pdmodel.PDPageContentStream;[m
+[32m+[m[32mimport org.apache.pdfbox.pdmodel.common.PDRectangle;[m
+[32m+[m[32mimport org.apache.pdfbox.pdmodel.font.PDType1Font;[m
+[32m+[m[32mimport org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;[m
+[32m+[m[32mimport org.apache.pdfbox.pdmodel.interactive.digitalsignature.SignatureOptions;[m
+[32m+[m[32mimport org.apache.pdfbox.pdmodel.interactive.digitalsignature.SignatureInterface;[m
+[32m+[m
+[32m+[m[32mimport org.bouncycastle.cert.jcajce.JcaCertStore;[m
+[32m+[m[32mimport org.bouncycastle.cms.CMSProcessableByteArray;[m
+[32m+[m[32mimport org.bouncycastle.cms.CMSSignedData;[m
+[32m+[m[32mimport org.bouncycastle.cms.CMSSignedDataGenerator;[m
+[32m+[m[32mimport org.bouncycastle.cms.jcajce.JcaSignerInfoGeneratorBuilder;[m
+[32m+[m[32mimport org.bouncycastle.operator.ContentSigner;[m
+[32m+[m[32mimport org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;[m
+[32m+[m[32mimport org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder;[m
+[32m+[m[32mimport org.bouncycastle.jce.provider.BouncyCastleProvider;[m
+[32m+[m
+[32m+[m[32mimport java.io.IOException;[m
+[32m+[m[32mimport java.io.ByteArrayInputStream;[m
+[32m+[m[32mimport java.io.ByteArrayOutputStream;[m
+[32m+[m[32mimport java.io.InputStream;[m
+[32m+[m[32mimport java.security.Security;[m
+[32m+[m[32mimport java.security.cert.X509Certificate;[m
+[32m+[m[32mimport java.util.Collections;[m
+[32m+[m
+[32m+[m[32m/** Creates a detached CMS signature and embeds it in a PDF. */[m
+[32m+[m[32mpublic final class PdfSigningService {[m
+[32m+[m[32m    private PdfSigningService() { }[m
+[32m+[m
+[32m+[m[32m    public static byte[] createSamplePdf() throws Exception {[m
+[32m+[m[32m        PDDocument doc = new PDDocument();[m
+[32m+[m[32m        try {[m
+[32m+[m[32m            PDPage page = new PDPage(PDRectangle.LETTER);[m
+[32m+[m[32m            doc.addPage(page);[m
+[32m+[m[32m            PDPageContentStream stream = new PDPageContentStream(doc, page);[m
+[32m+[m[32m            try {[m
+[32m+[m[32m                stream.beginText();[m
+[32m+[m[32m                stream.setFont(PDType1Font.HELVETICA_BOLD, 18);[m
+[32m+[m[32m                stream.newLineAtOffset(72, 700);[m
+[32m+[m[32m                stream.showText("Local Signing Service - Test PDF");[m
+[32m+[m[32m                stream.setFont(PDType1Font.HELVETICA, 11);[m
+[32m+[m[32m                stream.newLineAtOffset(0, -30);[m
+[32m+[m[32m                stream.showText("This document is generated locally for dummy signing tests.");[m
+[32m+[m[32m                stream.newLineAtOffset(0, -20);[m
+[32m+[m[32m                stream.showText("A successful signature proves the PDF signing pipeline works.");[m
+[32m+[m[32m                stream.endText();[m
+[32m+[m[32m            } finally {[m
+[32m+[m[32m                stream.close();[m
+[32m+[m[32m            }[m
+[32m+[m[32m            ByteArrayOutputStream out = new ByteArrayOutputStream();[m
+[32m+[m[32m            doc.save(out);[m
+[32m+[m[32m            return out.toByteArray();[m
+[32m+[m[32m        } finally {[m
+[32m+[m[32m            doc.close();[m
+[32m+[m[32m        }[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public static byte[] signPdf(final byte[] pdfBytes,[m
+[32m+[m[32m                                 final TokenManager token) throws Exception {[m
+[32m+[m[32m        if (pdfBytes == null || pdfBytes.length == 0) {[m
+[32m+[m[32m            throw new IllegalArgumentException("PDF is empty.");[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        final X509Certificate certificate = token.getCertificate();[m
+[32m+[m[32m        PDDocument document = PDDocument.load(new ByteArrayInputStream(pdfBytes));[m
+[32m+[m[32m        ByteArrayOutputStream output = new ByteArrayOutputStream();[m
+[32m+[m[32m        SignatureOptions options = new SignatureOptions();[m
+[32m+[m[32m        options.setPreferredSignatureSize(32768);[m
+[32m+[m
+[32m+[m[32m        try {[m
+[32m+[m[32m            PDSignature signature = new PDSignature();[m
+[32m+[m[32m            signature.setFilter(PDSignature.FILTER_ADOBE_PPKLITE);[m
+[32m+[m[32m            signature.setSubFilter(PDSignature.SUBFILTER_ADBE_PKCS7_DETACHED);[m
+[32m+[m[32m            signature.setName(cert
