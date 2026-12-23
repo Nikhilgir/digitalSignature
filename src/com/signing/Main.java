@@ -89,12 +89,6 @@ public final class Main {
                 return;
             }
 
-            /* String origin = exchange.getRequestHeaders().getFirst("Origin");
-            if (origin == null || !allowedOrigin.equals(origin)) {
-                sendText(exchange, 403, "Origin not allowed");
-                return;
-            } */
-
             boolean acquired = false;
             try {
                 acquired = SIGN_LOCK.tryAcquire();
@@ -164,17 +158,10 @@ public final class Main {
 
     private static void addCors(HttpExchange exchange, String allowedOrigin) {
         Headers h = exchange.getResponseHeaders();
-        // Allow all origins
         h.set("Access-Control-Allow-Origin", "*");
-        // Allow HTTP methods
-        //h.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-        // Allow request headers
         h.set("Access-Control-Allow-Headers", "*");
-        // Allow Private Network Access preflight
         h.set("Access-Control-Allow-Private-Network", "true");
-        // Cache preflight response
         h.set("Access-Control-Max-Age", "86400");
-        // Security header
         h.set("X-Content-Type-Options", "nosniff");
     }
 
